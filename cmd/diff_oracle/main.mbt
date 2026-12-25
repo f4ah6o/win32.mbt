@@ -15,7 +15,7 @@ fn xorshift64(state : UInt64) -> UInt64 {
 }
 
 ///|
-fn next_i32(state : UInt64) -> (UInt64, Int) {
+fn next_i32(state : UInt64) -> (UInt64, Int32) {
   let s = xorshift64(state)
   let mixed = s * 0x2545_F491_4F6C_DD1DUL
   let val = (mixed >> 32).to_uint().reinterpret_as_int()
@@ -23,7 +23,7 @@ fn next_i32(state : UInt64) -> (UInt64, Int) {
 }
 
 ///|
-fn emit_case(tag : String, a : Int, b : Int, c : Int) -> Unit {
+fn emit_case(tag : String, a : Int32, b : Int32, c : Int32) -> Unit {
   let r = @core.mul_div(a, b, c)
   println(
     tag +
@@ -40,11 +40,11 @@ fn emit_case(tag : String, a : Int, b : Int, c : Int) -> Unit {
 
 ///|
 fn main {
-  let boundaries : Array[Int] = [
-    0, 1, -1, 2, -2, 3, -3, 7, -7, 100, -100, 65535, -65536, 1000000, -1000000,
-    2147483646, 2147483647, -2147483647, -2147483648,
+  let boundaries : Array[Int32] = [
+    0, 1, -1, 2, -2, 3, -3, 7, -7, 100, -100, 65535, -65536, 1000000, -1000000, 2147483646,
+    2147483647, -2147483647, -2147483648,
   ]
-  let edge_vals : Array[Int] = [
+  let edge_vals : Array[Int32] = [
     0, 1, -1, 2, -2, 3, -3, 2147483647, -2147483647, -2147483648,
   ]
   for i = 0; i < edge_vals.length(); i = i + 1 {

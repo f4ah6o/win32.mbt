@@ -5,12 +5,16 @@
 /// than floating-point (`Double`), because IEEE-754 `Double` only has 53 bits of
 /// significand and silently loses precision for 62-bit intermediate products
 /// such as `INT32_MIN * INT32_MIN` or `(INT32_MAX - 1) * (INT32_MAX - 2)`.
-/// We also avoid 32-bit signed negation (`-x` in `Int`) because `-INT32_MIN`
+/// We also avoid 32-bit signed negation (`-x` in `Int32`) because `-INT32_MIN`
 /// overflows in two's complement; widening to `Int64` first keeps every
 /// intermediate magnitude strictly below `2^62 + 2^30 < INT64_MAX`.
 
 ///|
-pub fn mul_div(n_number : Int, n_numerator : Int, n_denominator : Int) -> Int {
+pub fn mul_div(
+  n_number : Int32,
+  n_numerator : Int32,
+  n_denominator : Int32,
+) -> Int32 {
   if n_denominator == 0 {
     return -1
   }

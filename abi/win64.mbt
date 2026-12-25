@@ -10,11 +10,13 @@
 /// 4. Unimplemented APIs never return synthetic success values.
 
 ///|
+#derive(Eq, Show)
 pub(all) struct GuestAddr {
   addr : UInt64
-} derive(Eq, Show)
+}
 
 ///|
+#derive(Eq, Show)
 pub(all) struct Win64Regs {
   mut rax : UInt64
   rcx : UInt64
@@ -31,13 +33,14 @@ pub(all) struct Win64Regs {
   r14 : UInt64
   r15 : UInt64
   return_addr : GuestAddr
-} derive(Eq, Show)
+}
 
 ///|
+#derive(Eq, Show)
 pub(all) enum DispatchResult {
   Handled(Win64Regs)
   FallbackToGuest(String)
-} derive(Eq, Show)
+}
 
 ///|
 pub struct CallGuard {
@@ -46,7 +49,7 @@ pub struct CallGuard {
 
 ///|
 pub fn CallGuard::new() -> CallGuard {
-  { committed: false }
+  { committed: false, }
 }
 
 ///|
@@ -57,7 +60,7 @@ pub fn CallGuard::is_committed(self : CallGuard) -> Bool {
 ///|
 /// Extracts a signed 32-bit Win64 register argument from the low 32 bits of a
 /// 64-bit general-purpose register (ignoring upper undefined bits per Win64 ABI).
-pub fn arg_i32(reg : UInt64) -> Int {
+pub fn arg_i32(reg : UInt64) -> Int32 {
   reg.to_uint().reinterpret_as_int()
 }
 
@@ -65,7 +68,7 @@ pub fn arg_i32(reg : UInt64) -> Int {
 /// Encodes a signed 32-bit return value into RAX.
 /// We zero-extend the 32-bit bit pattern to 64 bits (matching standard x64
 /// `mov eax, ...` behavior) without relying on callers inspecting upper 32 bits.
-pub fn ret_i32(value : Int) -> UInt64 {
+pub fn ret_i32(value : Int32) -> UInt64 {
   value.reinterpret_as_uint().to_uint64()
 }
 
@@ -94,7 +97,7 @@ pub fn dispatch_win64(
     let b = arg_i32(regs.rdx)
     let c = arg_i32(regs.r8)
     let out = @core.mul_div(a, b, c)
-    let next : Win64Regs = { ..regs, rax: ret_i32(out) }
+    let next : Win64Regs = { ..regs, rax: ret_i32(out), }
     guard_state.committed = true
     return Handled(next)
   }

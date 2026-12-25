@@ -13,16 +13,22 @@ pub struct MonotonicClock {
 
 ///|
 pub fn MonotonicClock::new(initial_ms : UInt64) -> MonotonicClock {
-  { elapsed_ms: initial_ms }
+  { elapsed_ms: initial_ms, }
 }
 
 ///|
-pub fn MonotonicClock::advance(self : MonotonicClock, delta_ms : UInt64) -> Unit {
+pub fn MonotonicClock::advance(
+  self : MonotonicClock,
+  delta_ms : UInt64,
+) -> Unit {
   self.elapsed_ms = self.elapsed_ms + delta_ms
 }
 
 ///|
-pub fn MonotonicClock::reset(self : MonotonicClock, initial_ms : UInt64) -> Unit {
+pub fn MonotonicClock::reset(
+  self : MonotonicClock,
+  initial_ms : UInt64,
+) -> Unit {
   self.elapsed_ms = initial_ms
 }
 
@@ -35,7 +41,7 @@ pub fn MonotonicClock::get_tick_count64(self : MonotonicClock) -> UInt64 {
 ///|
 /// Models kernel32!GetTickCount: low 32 bits of the monotonic millisecond counter,
 /// wrapping modulo 2^32 (~49.7 days).
-pub fn MonotonicClock::get_tick_count(self : MonotonicClock) -> UInt {
+pub fn MonotonicClock::get_tick_count(self : MonotonicClock) -> UInt32 {
   self.elapsed_ms.to_uint()
 }
 
@@ -46,19 +52,19 @@ pub fn MonotonicClock::get_tick_count(self : MonotonicClock) -> UInt {
 /// disabled in capabilities.v1.json until the host can share the exact guest
 /// TEB LastErrorValue slot (GS:[0x68] on x64) with Wine.
 pub struct ThreadErrorTable {
-  errors : Map[UInt, UInt]
+  errors : Map[UInt32, UInt32]
 }
 
 ///|
 pub fn ThreadErrorTable::new() -> ThreadErrorTable {
-  { errors: Map::new() }
+  { errors: Map::new(), }
 }
 
 ///|
 pub fn ThreadErrorTable::get_last_error(
   self : ThreadErrorTable,
-  thread_id : UInt,
-) -> UInt {
+  thread_id : UInt32,
+) -> UInt32 {
   match self.errors.get(thread_id) {
     Some(code) => code
     None => 0U
@@ -68,8 +74,8 @@ pub fn ThreadErrorTable::get_last_error(
 ///|
 pub fn ThreadErrorTable::set_last_error(
   self : ThreadErrorTable,
-  thread_id : UInt,
-  error_code : UInt,
+  thread_id : UInt32,
+  error_code : UInt32,
 ) -> Unit {
   self.errors.set(thread_id, error_code)
 }

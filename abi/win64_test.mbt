@@ -15,16 +15,14 @@ fn sample_regs(rcx : UInt64, rdx : UInt64, r8 : UInt64) -> Win64Regs {
     r13: 0x6666UL,
     r14: 0x7777UL,
     r15: 0x8888UL,
-    return_addr: { addr: 0x0000_0001_4000_1234UL },
+    return_addr: { addr: 0x0000_0001_4000_1234UL, },
   }
 }
 
 ///|
 test "dispatch_win64 executes kernel32!MulDiv and preserves all nonvolatile registers" {
   let regs = sample_regs(
-    0xFFFF_FFFF_0000_0003UL,
-    0xABCD_0000_0000_0005UL,
-    0x1234_0000_0000_0002UL,
+    0xFFFF_FFFF_0000_0003UL, 0xABCD_0000_0000_0005UL, 0x1234_0000_0000_0002UL,
   )
   let g = CallGuard::new()
   match dispatch_win64("kernel32.dll", "MulDiv", regs, g) {
@@ -79,13 +77,13 @@ test "dispatch_win64 falls back before side effects on unimplemented or disabled
 
 ///|
 test "dispatch_win64 rejects misaligned Win64 entry RSP or null return address" {
-  let bad_rsp = { ..sample_regs(1UL, 2UL, 3UL), rsp: 0x0000_7FFF_0000_1000UL }
+  let bad_rsp = { ..sample_regs(1UL, 2UL, 3UL), rsp: 0x0000_7FFF_0000_1000UL, }
   let g1 = CallGuard::new()
   assert_eq(
     dispatch_win64("kernel32.dll", "MulDiv", bad_rsp, g1),
     FallbackToGuest("misaligned_win64_entry_rsp"),
   )
-  let bad_ret = { ..sample_regs(1UL, 2UL, 3UL), return_addr: { addr: 0UL } }
+  let bad_ret = { ..sample_regs(1UL, 2UL, 3UL), return_addr: { addr: 0UL, }, }
   let g2 = CallGuard::new()
   assert_eq(
     dispatch_win64("kernel32.dll", "MulDiv", bad_ret, g2),
