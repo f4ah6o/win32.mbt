@@ -18,7 +18,7 @@ pub(all) struct GuestAddr {
 ///|
 #derive(Eq, Debug)
 pub(all) struct Win64Regs {
-  mut rax : UInt64
+  rax : UInt64
   rcx : UInt64
   rdx : UInt64
   r8 : UInt64
@@ -92,7 +92,9 @@ pub fn dispatch_win64(
   if (regs.rsp & 0xFUL) != 8UL {
     return FallbackToGuest("misaligned_win64_entry_rsp")
   }
-  if (dll == "kernel32.dll" || dll == "kernelbase.dll") && symbol == "MulDiv" {
+  let dll_lower = dll.to_lower()
+  if (dll_lower == "kernel32.dll" || dll_lower == "kernelbase.dll") &&
+    symbol == "MulDiv" {
     let a = arg_i32(regs.rcx)
     let b = arg_i32(regs.rdx)
     let c = arg_i32(regs.r8)

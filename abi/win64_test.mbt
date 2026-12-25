@@ -90,3 +90,18 @@ test "dispatch_win64 rejects misaligned Win64 entry RSP or null return address" 
     FallbackToGuest("invalid_return_address"),
   )
 }
+
+///|
+test "dispatch_win64 matches DLL names case-insensitively" {
+  let regs = sample_regs(3UL, 5UL, 2UL)
+  let g1 = CallGuard::new()
+  match dispatch_win64("KERNEL32.DLL", "MulDiv", regs, g1) {
+    Handled(out) => assert_eq(out.rax, 8UL)
+    FallbackToGuest(reason) => fail("expected KERNEL32.DLL match: " + reason)
+  }
+  let g2 = CallGuard::new()
+  match dispatch_win64("KernelBase.dll", "MulDiv", regs, g2) {
+    Handled(out) => assert_eq(out.rax, 8UL)
+    FallbackToGuest(reason) => fail("expected KernelBase.dll match: " + reason)
+  }
+}

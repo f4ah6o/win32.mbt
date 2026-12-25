@@ -20,7 +20,7 @@ moon test --target native
 moon test --target wasm
 moon build --target wasm --release
 moon run --target native cmd/diff_oracle > /tmp/oracle_moon.tsv
-node tests/differential/verify_wasm.mjs target/wasm/release/build/wasm_exports/wasm_exports.wasm /tmp/oracle_moon.tsv
+node tests/differential/verify_wasm.mjs _build/wasm/release/build/wasm_exports/wasm_exports.wasm /tmp/oracle_moon.tsv
 ```
 
 ## Runtime Replacement Safety
