@@ -70,6 +70,17 @@ pub(all) enum DispatchResult {
 }
 
 ///|
+pub fn DispatchResult::to_string(self : DispatchResult) -> String {
+  match self {
+    Handled(_) => "Handled"
+    Delegatable(r) => "Delegatable(" + r + ")"
+    FailedPreCommit(r) => "FailedPreCommit(" + r + ")"
+    FailedPostCommit(r) => "FailedPostCommit(" + r + ")"
+    RejectedReentry(r) => "RejectedReentry(" + r + ")"
+  }
+}
+
+///|
 pub struct CallGuard {
   id : UInt64
   thread_id : UInt32
