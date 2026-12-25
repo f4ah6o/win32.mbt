@@ -3,6 +3,4 @@ import {
   "f4ah6o/win32/state",
 }
 
-options(
-  "is-main": true,
-)
+pkgtype(kind: "executable")
