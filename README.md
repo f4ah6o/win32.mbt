@@ -6,7 +6,7 @@ Pure MoonBit Win32-compatible API library designed for host-side WebAssembly acc
 
 - `core/`: Pure Win32 arithmetic semantics (`mul_div`) with zero Wine, OS, or browser dependencies.
 - `state/`: Explicit execution state (`MonotonicClock` for `GetTickCount`/`GetTickCount64` with 32-bit wrap-around; `ThreadErrorTable` for per-thread `GetLastError`/`SetLastError`).
-- `abi/`: Win64 x64 ABI adapter (`Win64Regs`, `GuestAddr`, `CallGuard`) enforcing non-volatile register preservation, no-side-effect fallback on unsupported/disabled APIs, and single-commit protection against post-call double execution.
+- `abi/`: Win64 x64 ABI adapter (`Win64Regs`, `GuestAddr`, `ResolvedTarget`, `CallGuard`, `DispatchResult`) distinguishing `Handled`, `Delegatable`, `FailedPreCommit`, `FailedPostCommit`, and `RejectedReentry`. Once committed, a `CallGuard` can never fall back to the guest or double-execute; post-commit faults halt with zero original-API re-execution.
 - `wasm_exports/`: Standalone Wasm export boundary (`win32_mul_div`, `win32_tick_*`, `win32_get_tick_count*`) instantiable in Node.js and Chromium with zero Wasm imports.
 - `cmd/diff_oracle/`: Pure MoonBit differential test vector oracle (boundary suite + 10,000 fixed-seed random triples).
 - `capabilities.v1.json`: Versioned capability contract consumed by `winecute`.
