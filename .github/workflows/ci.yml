@@ -1,0 +1,136 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  moon-native-wasm-and-wine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Format, check, and test (native + wasm)
+        run: |
+          moon version
+          moon fmt --check
+          moon check
+          moon test --target native
+          moon test --target wasm
+          moon build --target wasm --release
+
+      - name: Generate MoonBit native differential oracle
+        run: |
+          moon run --target native cmd/diff_oracle > /tmp/oracle_moon.tsv
+          wc -l /tmp/oracle_moon.tsv
+
+      - name: Verify MoonBit Wasm exports and 10,000+ vectors in Node.js
+        run: |
+          WASM_PATH=$(find _build target -name "wasm_exports.wasm" 2>/dev/null | head -n 1)
+          echo "Found Wasm artifact: $WASM_PATH"
+          test -n "$WASM_PATH"
+          ls -lh "$WASM_PATH"
+          node tests/differential/verify_wasm.mjs "$WASM_PATH" /tmp/oracle_moon.tsv
+
+      - name: Validate capabilities.v1.json contract
+        run: |
+          node -e '
+            const fs = require("fs");
+            const cap = JSON.parse(fs.readFileSync("capabilities.v1.json", "utf8"));
+            if (cap.schemaVersion !== 1) throw new Error("Invalid schemaVersion");
+            if (cap.targetMachine !== "AMD64") throw new Error("Invalid targetMachine");
+            for (const c of cap.capabilities) {
+              if (c.callingConvention !== "win64") throw new Error("Invalid callingConvention: " + c.id);
+              if (c.stateDependency !== "pure" && c.optInRuntimeReplacement) {
+                throw new Error("Stateful API must not allow runtime replacement yet: " + c.id);
+              }
+            }
+            console.log("PASS: capabilities.v1.json validated (" + cap.capabilities.length + " entries)");
+          '
+
+      - name: Install MinGW-w64 and Wine for Wine reference differential check
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-mingw-w64-x86-64 wine64
+
+      - name: Run Wine reference differential test
+        run: |
+          x86_64-w64-mingw32-gcc -O2 -Wall -Wextra tests/differential/diff_win32.c -o /tmp/diff_win32.exe -lkernel32
+          WINEDEBUG=-all wine64 /tmp/diff_win32.exe > /tmp/oracle_wine.tsv 2> /tmp/wine_stderr.txt
+          cat /tmp/wine_stderr.txt
+          node -e '
+            const fs = require("fs");
+            const moon = fs.readFileSync("/tmp/oracle_moon.tsv", "utf8").trim().split(/\r?\n/);
+            const wine = fs.readFileSync("/tmp/oracle_wine.tsv", "utf8").trim().split(/\r?\n/);
+            if (moon.length !== wine.length) throw new Error(`Line count mismatch: moon=${moon.length} wine=${wine.length}`);
+            const diffs = [];
+            for (let i = 0; i < moon.length; i++) {
+              if (moon[i] !== wine[i]) diffs.push({ i, moon: moon[i], wine: wine[i] });
+            }
+            console.log(`Compared ${moon.length} vectors (MoonBit vs Wine): ${diffs.length} differences`);
+            for (const d of diffs.slice(0, 120)) console.log("DIFF:", JSON.stringify(d));
+          '
+
+  windows-differential:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MoonBit (Windows)
+        shell: pwsh
+        run: |
+          Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          irm https://cli.moonbitlang.com/install/powershell.ps1 | iex
+          echo "$env:USERPROFILE\.moon\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build and run Windows kernel32.dll differential harness
+        shell: pwsh
+        run: |
+          gcc -O2 -Wall -Wextra tests/differential/diff_win32.c -o diff_win32.exe -lkernel32
+          ./diff_win32.exe > oracle_win.tsv 2> win_stderr.txt
+          Get-Content win_stderr.txt
+
+      - name: Run MoonBit native & Wasm on Windows and compare against kernel32.dll
+        shell: pwsh
+        run: |
+          moon test --target native
+          moon build --target wasm --release
+          moon run --target native cmd/diff_oracle > oracle_moon.tsv
+          $wasm = (Get-ChildItem -Recurse -Filter "wasm_exports.wasm" _build,target -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+          Write-Host "Found Wasm artifact: $wasm"
+          node tests/differential/verify_wasm.mjs $wasm oracle_moon.tsv
+          node -e '
+            const fs = require("fs");
+            const moon = fs.readFileSync("oracle_moon.tsv", "utf8").trim().split(/\r?\n/);
+            const win = fs.readFileSync("oracle_win.tsv", "utf8").trim().split(/\r?\n/);
+            if (moon.length !== win.length) throw new Error(`Line count mismatch: moon=${moon.length} win=${win.length}`);
+            const diffs = [];
+            for (let i = 0; i < moon.length; i++) {
+              if (moon[i] !== win[i]) diffs.push({ i, moon: moon[i], win: win[i] });
+            }
+            console.log(`Compared ${moon.length} vectors (MoonBit vs Windows kernel32.dll): ${diffs.length} differences`);
+            for (const d of diffs.slice(0, 120)) console.log("DIFF:", JSON.stringify(d));
+            if (diffs.length > 0) {
+              console.error("Detected Windows vs MoonBit semantic differences; inspect before enabling default replacement.");
+              process.exit(1);
+            }
+          '

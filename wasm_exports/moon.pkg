@@ -1,0 +1,18 @@
+import {
+  "f4ah6o/win32/core",
+  "f4ah6o/win32/state",
+}
+
+options(
+  link: {
+    "wasm": {
+      "exports": [
+        "win32_mul_div",
+        "win32_tick_reset",
+        "win32_tick_advance",
+        "win32_get_tick_count",
+        "win32_get_tick_count64",
+      ],
+    },
+  },
+)

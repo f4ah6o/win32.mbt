@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "library": "f4ah6o/win32.mbt",
+  "targetMachine": "AMD64",
+  "wasmArtifact": {
+    "target": "wasm",
+    "relativePath": "_build/wasm/release/build/wasm_exports/wasm_exports.wasm",
+    "importsRequired": []
+  },
+  "capabilities": [
+    {
+      "id": "win32.kernel32.MulDiv.v1",
+      "dll": "kernel32.dll",
+      "forwardedFrom": [
+        "kernelbase.dll"
+      ],
+      "name": "MulDiv",
+      "ordinal": null,
+      "signature": "int32(int32, int32, int32)",
+      "callingConvention": "win64",
+      "wasmExport": "win32_mul_div",
+      "conditions": {
+        "machine": "AMD64",
+        "preserveLastError": true,
+        "exactInt32MinEdgeVerified": "verified_windows_kernel32_11076_vectors_0_diffs"
+      },
+      "stateDependency": "pure",
+      "defaultEnabled": false,
+      "optInRuntimeReplacement": true,
+      "notes": "Matches real Windows kernel32.dll on all 11,076 differential vectors including INT32_MIN multiplicands returning -1 when the other multiplicand is non-zero; Wine diverges from Windows on INT32_MIN edge cases (logged in CI). Remains opt-in."
+    },
+    {
+      "id": "win32.kernel32.GetTickCount.v1",
+      "dll": "kernel32.dll",
+      "forwardedFrom": [],
+      "name": "GetTickCount",
+      "ordinal": null,
+      "signature": "uint32()",
+      "callingConvention": "win64",
+      "wasmExport": "win32_get_tick_count",
+      "conditions": {
+        "machine": "AMD64",
+        "requiresSharedClockOrigin": true
+      },
+      "stateDependency": "monotonic_clock",
+      "defaultEnabled": false,
+      "optInRuntimeReplacement": false,
+      "notes": "Standalone implementation only; runtime replacement disallowed until Wine monotonic clock origin is shared."
+    },
+    {
+      "id": "win32.kernel32.GetTickCount64.v1",
+      "dll": "kernel32.dll",
+      "forwardedFrom": [],
+      "name": "GetTickCount64",
+      "ordinal": null,
+      "signature": "uint64()",
+      "callingConvention": "win64",
+      "wasmExport": "win32_get_tick_count64",
+      "conditions": {
+        "machine": "AMD64",
+        "requiresSharedClockOrigin": true
+      },
+      "stateDependency": "monotonic_clock",
+      "defaultEnabled": false,
+      "optInRuntimeReplacement": false,
+      "notes": "Standalone implementation only; runtime replacement disallowed until Wine monotonic clock origin is shared."
+    },
+    {
+      "id": "win32.kernel32.GetLastError.v1",
+      "dll": "kernel32.dll",
+      "forwardedFrom": [],
+      "name": "GetLastError",
+      "ordinal": null,
+      "signature": "uint32()",
+      "callingConvention": "win64",
+      "wasmExport": null,
+      "conditions": {
+        "machine": "AMD64",
+        "requiresSharedTebSlot": "GS:[0x68]"
+      },
+      "stateDependency": "guest_thread_teb",
+      "defaultEnabled": false,
+      "optInRuntimeReplacement": false,
+      "notes": "Standalone per-thread state only; runtime replacement disallowed until guest TEB LastErrorValue is shared."
+    },
+    {
+      "id": "win32.kernel32.SetLastError.v1",
+      "dll": "kernel32.dll",
+      "forwardedFrom": [],
+      "name": "SetLastError",
+      "ordinal": null,
+      "signature": "void(uint32)",
+      "callingConvention": "win64",
+      "wasmExport": null,
+      "conditions": {
+        "machine": "AMD64",
+        "requiresSharedTebSlot": "GS:[0x68]"
+      },
+      "stateDependency": "guest_thread_teb",
+      "defaultEnabled": false,
+      "optInRuntimeReplacement": false,
+      "notes": "Standalone per-thread state only; runtime replacement disallowed until guest TEB LastErrorValue is shared."
+    }
+  ]
+}
