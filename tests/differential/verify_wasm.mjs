@@ -13,7 +13,7 @@ const mod = await WebAssembly.compile(bytes);
 const imports = WebAssembly.Module.imports(mod);
 assert.equal(imports.length, 0, `Expected zero Wasm imports, got: ${JSON.stringify(imports)}`);
 
-const { instance } = await WebAssembly.instantiate(mod, {});
+const instance = await WebAssembly.instantiate(mod, {});
 const exp = instance.exports;
 assert.equal(typeof exp.win32_mul_div, "function");
 assert.equal(typeof exp.win32_tick_reset, "function");

@@ -1,6 +1,5 @@
 import {
   "f4ah6o/win32/core",
-  "f4ah6o/win32/state",
 }
 
 pkgtype(kind: "executable")

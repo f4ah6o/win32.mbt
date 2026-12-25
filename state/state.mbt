@@ -57,7 +57,7 @@ pub struct ThreadErrorTable {
 
 ///|
 pub fn ThreadErrorTable::new() -> ThreadErrorTable {
-  { errors: Map::new(), }
+  { errors: {}, }
 }
 
 ///|

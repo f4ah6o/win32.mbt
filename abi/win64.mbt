@@ -10,13 +10,13 @@
 /// 4. Unimplemented APIs never return synthetic success values.
 
 ///|
-#derive(Eq, Show)
+#derive(Eq, Debug)
 pub(all) struct GuestAddr {
   addr : UInt64
 }
 
 ///|
-#derive(Eq, Show)
+#derive(Eq, Debug)
 pub(all) struct Win64Regs {
   mut rax : UInt64
   rcx : UInt64
@@ -36,7 +36,7 @@ pub(all) struct Win64Regs {
 }
 
 ///|
-#derive(Eq, Show)
+#derive(Eq, Debug)
 pub(all) enum DispatchResult {
   Handled(Win64Regs)
   FallbackToGuest(String)

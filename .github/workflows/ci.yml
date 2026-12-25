@@ -82,7 +82,7 @@ jobs:
               if (moon[i] !== wine[i]) diffs.push({ i, moon: moon[i], wine: wine[i] });
             }
             console.log(`Compared ${moon.length} vectors (MoonBit vs Wine): ${diffs.length} differences`);
-            for (const d of diffs.slice(0, 20)) console.log("DIFF:", JSON.stringify(d));
+            for (const d of diffs.slice(0, 120)) console.log("DIFF:", JSON.stringify(d));
           '
 
   windows-differential:
@@ -128,7 +128,7 @@ jobs:
               if (moon[i] !== win[i]) diffs.push({ i, moon: moon[i], win: win[i] });
             }
             console.log(`Compared ${moon.length} vectors (MoonBit vs Windows kernel32.dll): ${diffs.length} differences`);
-            for (const d of diffs.slice(0, 30)) console.log("DIFF:", JSON.stringify(d));
+            for (const d of diffs.slice(0, 120)) console.log("DIFF:", JSON.stringify(d));
             if (diffs.length > 0) {
               console.error("Detected Windows vs MoonBit semantic differences; inspect before enabling default replacement.");
               process.exit(1);
