@@ -15,7 +15,7 @@ fn sample_regs(rcx : UInt64, rdx : UInt64, r8 : UInt64) -> Win64Regs {
     r13: 0x6666UL,
     r14: 0x7777UL,
     r15: 0x8888UL,
-    return_addr: { addr: 0x0000_0001_4000_1234UL },
+    return_addr: { addr: 0x0000_0001_4000_1234UL, },
   }
 }
 
@@ -23,14 +23,14 @@ fn sample_regs(rcx : UInt64, rdx : UInt64, r8 : UInt64) -> Win64Regs {
 fn sample_target(
   loaded_dll : String,
   symbol : String,
-  forwarded_from? : String? = None,
+  forwarded_from~ : String? = None,
 ) -> ResolvedTarget {
   {
     loaded_dll,
     forwarded_from,
     symbol,
-    module_base: { addr: 0x0000_7FFB_1000_0000UL },
-    resolved_addr: { addr: 0x0000_7FFB_1001_2340UL },
+    module_base: { addr: 0x0000_7FFB_1000_0000UL, },
+    resolved_addr: { addr: 0x0000_7FFB_1001_2340UL, },
   }
 }
 
@@ -42,7 +42,8 @@ test "dispatch_win64 executes kernel32!MulDiv and preserves nonvolatile register
   let errors = @state.ThreadErrorTable::new()
   errors.set_last_error(101U, 0x12345U)
   let g = CallGuard::new(1UL, 101U)
-  match dispatch_win64(sample_target("kernel32.dll", "MulDiv"), regs, g, errors) {
+  match
+    dispatch_win64(sample_target("kernel32.dll", "MulDiv"), regs, g, errors) {
     Handled(out) => {
       assert_eq(out.rax, 8UL)
       assert_eq(out.rbx, regs.rbx)
@@ -68,7 +69,8 @@ test "dispatch_win64 zero-extends negative EAX result into RAX without clobberin
   let regs = sample_regs(10UL, 20UL, 0UL) // division by zero -> -1
   let errors = @state.ThreadErrorTable::new()
   let g = CallGuard::new(2UL, 1U)
-  match dispatch_win64(sample_target("kernel32.dll", "MulDiv"), regs, g, errors) {
+  match
+    dispatch_win64(sample_target("kernel32.dll", "MulDiv"), regs, g, errors) {
     Handled(out) => assert_eq(out.rax, 0x0000_0000_FFFF_FFFFUL)
     other => fail("expected Handled(-1), got: " + other.to_string())
   }
@@ -100,7 +102,8 @@ test "committed CallGuard never returns Delegatable on double call and fresh gua
 
   // Legitimate next call allocates a fresh CallGuard and succeeds
   let g2 = CallGuard::new(11UL, 1U)
-  match dispatch_win64(sample_target("kernel32.dll", "MulDiv"), regs, g2, errors) {
+  match
+    dispatch_win64(sample_target("kernel32.dll", "MulDiv"), regs, g2, errors) {
     Handled(out) => assert_eq(out.rax, 67UL)
     other => fail("fresh guard call should succeed, got: " + other.to_string())
   }
@@ -145,7 +148,8 @@ test "post-commit fault halts with FailedPostCommit and blocks guest re-executio
         guest_reexec_count = guest_reexec_count + 1
       }
     }
-    other => fail("expected Handled before fault injection, got: " + other.to_string())
+    other =>
+      fail("expected Handled before fault injection, got: " + other.to_string())
   }
   assert_eq(guest_reexec_count, 0)
   // Retrying the faulted guard must also be rejected, never Delegatable
@@ -176,7 +180,11 @@ test "different threads maintain independent guards and LastError values" {
   }
   match
     dispatch_win64(
-      sample_target("kernelbase.dll", "MulDiv", forwarded_from=Some("kernel32.dll")),
+      sample_target(
+        "kernelbase.dll",
+        "MulDiv",
+        forwarded_from=Some("kernel32.dll"),
+      ),
       sample_regs(9UL, 5UL, 2UL),
       g_t2,
       errors,
@@ -192,7 +200,9 @@ test "different threads maintain independent guards and LastError values" {
 test "dispatch_win64 returns Delegatable before side effects on disabled stateful or unimplemented APIs" {
   let regs = sample_regs(0UL, 0UL, 0UL)
   let errors = @state.ThreadErrorTable::new()
-  let apis = ["GetLastError", "SetLastError", "GetTickCount", "GetTickCount64", "CreateFileW"]
+  let apis = [
+    "GetLastError", "SetLastError", "GetTickCount", "GetTickCount64", "CreateFileW",
+  ]
   for i = 0; i < apis.length(); i = i + 1 {
     let g = CallGuard::new(100UL + i.to_uint64(), 1U)
     assert_eq(
@@ -208,13 +218,13 @@ test "dispatch_win64 returns Delegatable before side effects on disabled statefu
 ///|
 test "dispatch_win64 rejects misaligned Win64 entry RSP, null return address, and invalid ASLR address" {
   let errors = @state.ThreadErrorTable::new()
-  let bad_rsp = { ..sample_regs(1UL, 2UL, 3UL), rsp: 0x0000_7FFF_0000_1000UL }
+  let bad_rsp = { ..sample_regs(1UL, 2UL, 3UL), rsp: 0x0000_7FFF_0000_1000UL, }
   let g1 = CallGuard::new(200UL, 1U)
   assert_eq(
     dispatch_win64(sample_target("kernel32.dll", "MulDiv"), bad_rsp, g1, errors),
     FailedPreCommit("misaligned_win64_entry_rsp"),
   )
-  let bad_ret = { ..sample_regs(1UL, 2UL, 3UL), return_addr: { addr: 0UL } }
+  let bad_ret = { ..sample_regs(1UL, 2UL, 3UL), return_addr: { addr: 0UL, }, }
   let g2 = CallGuard::new(201UL, 1U)
   assert_eq(
     dispatch_win64(sample_target("kernel32.dll", "MulDiv"), bad_ret, g2, errors),
@@ -224,8 +234,8 @@ test "dispatch_win64 rejects misaligned Win64 entry RSP, null return address, an
     loaded_dll: "kernel32.dll",
     forwarded_from: None,
     symbol: "MulDiv",
-    module_base: { addr: 0x0000_7FFB_2000_0000UL },
-    resolved_addr: { addr: 0x0000_7FFB_1000_0000UL },
+    module_base: { addr: 0x0000_7FFB_2000_0000UL, },
+    resolved_addr: { addr: 0x0000_7FFB_1000_0000UL, },
   }
   let g3 = CallGuard::new(202UL, 1U)
   assert_eq(
@@ -239,14 +249,19 @@ test "dispatch_win64 matches DLL names and forwarded exports case-insensitively"
   let regs = sample_regs(3UL, 5UL, 2UL)
   let errors = @state.ThreadErrorTable::new()
   let g1 = CallGuard::new(300UL, 1U)
-  match dispatch_win64(sample_target("KERNEL32.DLL", "MulDiv"), regs, g1, errors) {
+  match
+    dispatch_win64(sample_target("KERNEL32.DLL", "MulDiv"), regs, g1, errors) {
     Handled(out) => assert_eq(out.rax, 8UL)
     other => fail("expected KERNEL32.DLL match, got: " + other.to_string())
   }
   let g2 = CallGuard::new(301UL, 1U)
   match
     dispatch_win64(
-      sample_target("KernelBase.dll", "MulDiv", forwarded_from=Some("KERNEL32.DLL")),
+      sample_target(
+        "KernelBase.dll",
+        "MulDiv",
+        forwarded_from=Some("KERNEL32.DLL"),
+      ),
       regs,
       g2,
       errors,

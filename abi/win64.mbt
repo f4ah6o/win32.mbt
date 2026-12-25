@@ -79,7 +79,7 @@ pub struct CallGuard {
 
 ///|
 pub fn CallGuard::new(id : UInt64, thread_id : UInt32) -> CallGuard {
-  { id, thread_id, phase: Fresh, guest_reexec_blocked: false }
+  { id, thread_id, phase: Fresh, guest_reexec_blocked: false, }
 }
 
 ///|
@@ -125,7 +125,7 @@ fn CallGuard::commit_and_return(
 ) -> DispatchResult {
   match self.phase {
     InProgress => {
-      let next : Win64Regs = { ..regs, rax: ret_i32(eax_value) }
+      let next : Win64Regs = { ..regs, rax: ret_i32(eax_value), }
       self.phase = Committed
       self.guest_reexec_blocked = true
       Handled(next)
