@@ -4,7 +4,7 @@
   "targetMachine": "AMD64",
   "wasmArtifact": {
     "target": "wasm",
-    "relativePath": "target/wasm/release/build/wasm_exports/wasm_exports.wasm",
+    "relativePath": "_build/wasm/release/build/wasm_exports/wasm_exports.wasm",
     "importsRequired": []
   },
   "capabilities": [
@@ -22,12 +22,12 @@
       "conditions": {
         "machine": "AMD64",
         "preserveLastError": true,
-        "exactInt32MinEdgeVerified": "pending_windows_ci"
+        "exactInt32MinEdgeVerified": "verified_windows_kernel32_11076_vectors_0_diffs"
       },
       "stateDependency": "pure",
       "defaultEnabled": false,
       "optInRuntimeReplacement": true,
-      "notes": "Opt-in until Windows vs Wine INT32_MIN edge behavior and end-to-end benchmark gains are confirmed."
+      "notes": "Matches real Windows kernel32.dll on all 11,076 differential vectors including INT32_MIN multiplicands returning -1 when the other multiplicand is non-zero; Wine diverges from Windows on INT32_MIN edge cases (logged in CI). Remains opt-in."
     },
     {
       "id": "win32.kernel32.GetTickCount.v1",

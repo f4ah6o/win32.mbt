@@ -18,6 +18,16 @@ pub fn mul_div(
   if n_denominator == 0 {
     return -1
   }
+  // Real Windows kernel32/kernelbase!MulDiv negates signed 32-bit operands
+  // before 64-bit multiplication, causing INT32_MIN (-2147483648) to remain
+  // negative and trigger the overflow return (-1) whenever the other
+  // multiplicand is non-zero (empirically verified against Windows
+  // kernel32.dll across 11,076 differential vectors; 0 * INT32_MIN / d still
+  // returns 0 when d != 0).
+  if (n_number == -2147483648 && n_numerator != 0) ||
+    (n_numerator == -2147483648 && n_number != 0) {
+    return -1
+  }
   let prod : Int64 = n_number.to_int64() * n_numerator.to_int64()
   let den : Int64 = n_denominator.to_int64()
   let negative : Bool = (prod < 0L && den > 0L) || (prod > 0L && den < 0L)

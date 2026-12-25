@@ -42,9 +42,18 @@ test "mul_div returns -1 on signed 32-bit overflow and preserves legitimate -1" 
 }
 
 ///|
-test "mul_div handles INT32_MIN operands without intermediate overflow" {
-  assert_eq(mul_div(-2147483648, 1, 1), -2147483648)
-  assert_eq(mul_div(-2147483648, 1, 2), -1073741824)
-  assert_eq(mul_div(-2147483648, -1, 2), 1073741824)
-  assert_eq(mul_div(-2147483648, -2147483648, -2147483648), -2147483648)
+test "mul_div matches Windows kernel32.dll on INT32_MIN operands" {
+  // Windows kernel32.dll returns -1 when either multiplicand is INT32_MIN and
+  // the other multiplicand is non-zero.
+  assert_eq(mul_div(-2147483648, 1, 1), -1)
+  assert_eq(mul_div(-2147483648, 1, 2), -1)
+  assert_eq(mul_div(-2147483648, -1, 2), -1)
+  assert_eq(mul_div(1, -2147483648, 2), -1)
+  assert_eq(mul_div(-2147483648, -2147483648, -2147483648), -1)
+  // Zero product with INT32_MIN still yields 0 when denominator != 0.
+  assert_eq(mul_div(0, -2147483648, 1), 0)
+  assert_eq(mul_div(-2147483648, 0, -2147483648), 0)
+  // INT32_MIN denominator with non-INT32_MIN multiplicands rounds accurately.
+  assert_eq(mul_div(1, 2147483647, -2147483648), -1)
+  assert_eq(mul_div(1, -2147483647, -2147483648), 1)
 }
